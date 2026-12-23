@@ -2,7 +2,9 @@
 
 A tiny native Windows taskbar replacement, built with C# and WPF.
 
-> Early days: right now it only opens a placeholder window. It doesn't touch your taskbar yet.
+> Early days: it adds a macOS-style menu bar at the top and a dock at the bottom. It leaves your normal taskbar alone.
+>
+> Press **Ctrl+Alt+Shift+K** to quit.
 
 ## goals
 - no webviews, real Windows right-click menus

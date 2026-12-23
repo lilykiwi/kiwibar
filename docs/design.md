@@ -18,3 +18,11 @@
      removes the bar and restores the taskbar to fully visible.
   3. on startup, restore from a leftover save.
   4. panic hotkey.
+
+## what's built so far
+- menu bar (top) and dock (bottom), both app bars, primary monitor only. menus are native.
+- the window list is our own `EnumWindows` pass. ManagedShell's task service changes system settings
+  (task manager window, minimize behaviour), so it waits until the watchdog exists.
+- pins come from the shortcut folder only. the registry read (order, store apps) is still to do.
+- the native taskbar is not touched. if kiwibar is killed, nothing needs restoring by us.
+- not built: tray icons, watchdog, hiding the taskbar.
