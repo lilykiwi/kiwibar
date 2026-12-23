@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
 using KiwiBar.Shell;
 
@@ -25,11 +24,9 @@ public partial class SettingsWindow : Window
     private SettingsWindow()
     {
         InitializeComponent();
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height - 40);
         var settings = Settings.Current;
         foreach (var look in Enum.GetValues<Look>()) Cards.Children.Add(MakeCard(look));
-        AppearanceTab.Checked += (_, _) => ShowPane(AppearancePane);
-        DockTab.Checked += (_, _) => ShowPane(DockPane);
-        CornersTab.Checked += (_, _) => ShowPane(CornersPane);
         HideDock.IsChecked = settings.HideDock;
         HideDock.Click += (_, _) => SetDockHiding(HideDock.IsChecked == true);
         Bind(TopLeft, settings.TopLeft, a => settings.TopLeft = a);
@@ -48,13 +45,6 @@ public partial class SettingsWindow : Window
             _open.Show();
         }
         _open.Activate();
-    }
-
-    private void ShowPane(UIElement pane)
-    {
-        AppearancePane.Visibility = pane == AppearancePane ? Visibility.Visible : Visibility.Collapsed;
-        DockPane.Visibility = pane == DockPane ? Visibility.Visible : Visibility.Collapsed;
-        CornersPane.Visibility = pane == CornersPane ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static void SetDockHiding(bool hide)
@@ -110,8 +100,6 @@ public partial class SettingsWindow : Window
         };
         return card;
     }
-
-    private void OnDrag(object sender, MouseButtonEventArgs e) => DragMove();
 
     private void OnClose(object sender, RoutedEventArgs e) => Close();
 
