@@ -16,11 +16,11 @@ public partial class MenuBarWindow : Window
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private AppWindow? _active;
 
-    public MenuBarWindow()
+    internal MenuBarWindow(Display display)
     {
         InitializeComponent();
         AppName.Text = "Desktop";
-        _ = new AppBar(this, Edge.Top, Height, (hwnd, strip, _) =>
+        _ = new AppBar(this, display, Edge.Top, Height, (hwnd, strip, _) =>
             Win32.MoveWindow(hwnd, strip.Left, strip.Top, strip.Right - strip.Left, strip.Bottom - strip.Top, true));
 
         _timer.Tick += (_, _) => Refresh();

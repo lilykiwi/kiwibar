@@ -9,12 +9,13 @@ internal enum Edge { Top, Bottom }
 
 /// <summary>
 /// Makes a window an "app bar": Windows reserves a strip on a screen edge for it, so
-/// maximised windows stop there. Primary monitor only for now.
+/// maximised windows stop there. One per window, on the display it's given.
 /// Also stops the window from ever stealing focus.
 /// </summary>
 internal sealed class AppBar
 {
     private readonly Window _window;
+    private readonly Display _display;
     private readonly Edge _edge;
     private readonly double _reservedDips;
     private readonly Action<IntPtr, Win32.RECT, double> _place;
@@ -24,17 +25,18 @@ internal sealed class AppBar
 
     /// <param name="reservedDips">height of the strip, in WPF units</param>
     /// <param name="place">moves the window: (handle, reserved strip in pixels, dpi scale)</param>
-    public AppBar(Window window, Edge edge, double reservedDips, Action<IntPtr, Win32.RECT, double> place)
+    public AppBar(Window window, Display display, Edge edge, double reservedDips, Action<IntPtr, Win32.RECT, double> place)
     {
         _window = window;
+        _display = display;
         _edge = edge;
         _reservedDips = reservedDips;
         _place = place;
         window.SourceInitialized += (_, _) => Register();
         window.Closed += (_, _) => Remove();
+        // moving to a display with other scaling makes WPF resize itself, so place it again after
+        window.DpiChanged += (_, _) => window.Dispatcher.BeginInvoke(Reposition);
     }
-
-    private double Scale => Win32.GetDpiForWindow(_hwnd) / 96.0;
 
     private void Register()
     {
@@ -58,16 +60,10 @@ internal sealed class AppBar
     {
         if (_hwnd == IntPtr.Zero) return;
 
-        int height = (int)Math.Round(_reservedDips * Scale);
+        int height = (int)Math.Round(_reservedDips * _display.Scale);
         var data = NewData();
         data.uEdge = _edge == Edge.Top ? Win32.ABE_TOP : Win32.ABE_BOTTOM;
-        data.rc = new Win32.RECT
-        {
-            Left = 0,
-            Top = 0,
-            Right = Win32.GetSystemMetrics(Win32.SM_CXSCREEN),
-            Bottom = Win32.GetSystemMetrics(Win32.SM_CYSCREEN),
-        };
+        data.rc = _display.Bounds;
 
         if (_registered)
         {
@@ -79,7 +75,7 @@ internal sealed class AppBar
         else data.rc.Top = data.rc.Bottom - height;
 
         if (_registered) Win32.SHAppBarMessage(Win32.ABM_SETPOS, ref data);
-        _place(_hwnd, data.rc, Scale);
+        _place(_hwnd, data.rc, _display.Scale);
     }
 
     private void Remove()

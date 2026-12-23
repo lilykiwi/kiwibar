@@ -28,12 +28,12 @@ public partial class DockWindow : Window
     private IntPtr _lastForeground;
     private int _ticks;
 
-    public DockWindow()
+    internal DockWindow(Display display)
     {
         InitializeComponent();
 
         // reserve only the plate (66 + 6 gap), not the headroom above it
-        _ = new AppBar(this, Edge.Bottom, 74, (hwnd, strip, _) =>
+        _ = new AppBar(this, display, Edge.Bottom, 74, (hwnd, strip, _) =>
         {
             (_hwnd, _strip) = (hwnd, strip);
             Centre();

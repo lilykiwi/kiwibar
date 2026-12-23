@@ -20,7 +20,7 @@
   4. panic hotkey.
 
 ## what's built so far
-- menu bar (top) and dock (bottom), both app bars, primary monitor only. menus are native.
+- menu bar (top) and dock (bottom), both app bars, one pair on every display. menus are native.
 - the window list is our own `EnumWindows` pass. ManagedShell's task service changes system settings
   (task manager window, minimize behaviour), so it waits until the watchdog exists.
 - pins come from the shortcut folder only. the registry read (order, store apps) is still to do.
