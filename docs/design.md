@@ -24,5 +24,15 @@
 - the window list is our own `EnumWindows` pass. ManagedShell's task service changes system settings
   (task manager window, minimize behaviour), so it waits until the watchdog exists.
 - pins come from the shortcut folder only. the registry read (order, store apps) is still to do.
-- the native taskbar is not touched. if kiwibar is killed, nothing needs restoring by us.
-- not built: tray icons, watchdog, hiding the taskbar.
+- the taskbar is hidden while the bar runs: auto-hide (gives the space back) plus `SW_HIDE` on the
+  taskbar windows (stops it sliding up), re-applied twice a second. no code in explorer.
+- the old auto-hide setting is saved to `%LOCALAPPDATA%\KiwiBar\taskbar-state.txt` first. the file
+  only exists while the taskbar is changed, and is never overwritten.
+- the watchdog is the same exe with `--watchdog <pid>`. it restores when the bar exits for any reason,
+  and kills it first if the UI thread stops beating for 5s. no watchdog, no hiding.
+- if the watchdog dies, the bar quits and restores. if both die (or the power goes), the next start
+  restores from the save.
+- not built: tray icons (they are unreachable while the taskbar is hidden).
+- the dock either hides until the mouse touches the bottom edge (reserves no space) or always shows.
+- hot corners, picked in kiwi menu > KiwiBar settings, saved to `%APPDATA%\KiwiBar\settings.json`.
+- three looks (glass, graphite, frost): one theme file each in `Themes/`, shared shapes in `Styles.xaml`.

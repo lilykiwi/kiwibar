@@ -4,23 +4,31 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Shapes;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using KiwiBar.Native;
 using KiwiBar.Shell;
 
 namespace KiwiBar;
 
-/// <summary>Pinned apps first, then whatever else is running. Icons swell under the mouse.</summary>
+/// <summary>
+/// Pinned apps first, then whatever else is running. Icons swell under the mouse.
+/// Either always visible, or hidden until the mouse touches the bottom edge of its display.
+/// </summary>
 public partial class DockWindow : Window
 {
-    private const double IconSize = 46;
     private const double MaxZoom = 1.6;
     private const double ZoomReach = 110; // how far from the mouse an icon still reacts
+    private const double KeepOpenHeight = 96; // leaving this much above the edge hides the dock
+    private const double DotWidth = 4;
 
     private sealed record DockApp(string Key, string Name, string IconPath, string LaunchPath, List<AppWindow> Windows);
 
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    // a hidden window gets no mouse events, so watch the cursor ourselves
+    private readonly DispatcherTimer _mouseWatch = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    private DateTime _lastInside;
+    private bool _revealed, _menuOpen;
     private List<Pin> _pins = Pins.Read();
     private string _shown = "";
     private Win32.RECT _strip;
@@ -32,8 +40,10 @@ public partial class DockWindow : Window
     {
         InitializeComponent();
 
-        // reserve only the plate (66 + 6 gap), not the headroom above it
-        _ = new AppBar(this, display, Edge.Bottom, 74, (hwnd, strip, _) =>
+        // a hiding dock reserves nothing. a visible one reserves the plate and the gap under it.
+        bool hides = Settings.Current.HideDock;
+        double reserve = hides ? 0 : (double)FindResource("PlateHeight") + ((Thickness)FindResource("PlateMargin")).Bottom;
+        _ = new AppBar(this, display, Edge.Bottom, reserve, (hwnd, strip, _) =>
         {
             (_hwnd, _strip) = (hwnd, strip);
             Centre();
@@ -44,7 +54,10 @@ public partial class DockWindow : Window
 
         _timer.Tick += (_, _) => Refresh();
         _timer.Start();
-        Closed += (_, _) => _timer.Stop();
+        _mouseWatch.Tick += (_, _) => WatchMouse();
+        if (hides) _mouseWatch.Start();
+        else Slide.Y = 0;
+        Closed += (_, _) => { _timer.Stop(); _mouseWatch.Stop(); };
         Refresh();
     }
 
@@ -60,6 +73,33 @@ public partial class DockWindow : Window
             Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE | 0x4 /* keep z-order */);
     }
 
+    /// <summary>Show on touching the edge, hide a moment after leaving.</summary>
+    private void WatchMouse()
+    {
+        if (_hwnd == IntPtr.Zero) return;
+        Win32.GetCursorPos(out var mouse);
+        double scale = Win32.GetDpiForWindow(_hwnd) / 96.0;
+        int above = _strip.Bottom - mouse.Y; // pixels above the edge; negative = on a screen below
+
+        bool below = mouse.X >= _strip.Left && mouse.X < _strip.Right && above >= 0; // anywhere along the edge
+        bool inside = below && above <= (_revealed ? KeepOpenHeight * scale : 2);
+
+        if (inside || _menuOpen) _lastInside = DateTime.UtcNow;
+        if (inside && !_revealed) SlideTo(true);
+        else if (_revealed && DateTime.UtcNow - _lastInside > TimeSpan.FromMilliseconds(400)) SlideTo(false);
+    }
+
+    private void SlideTo(bool revealed)
+    {
+        _revealed = revealed;
+        if (!revealed) Magnify(null);
+        Slide.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(revealed ? 0 : ActualHeight, TimeSpan.FromMilliseconds(180))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            });
+    }
+
     private void Refresh()
     {
         // remember who had focus before a click on us, for click-to-minimize
@@ -67,17 +107,33 @@ public partial class DockWindow : Window
         Win32.GetWindowThreadProcessId(foreground, out uint processId);
         if (processId != Environment.ProcessId) _lastForeground = foreground;
 
-        if (++_ticks % 20 == 0) _pins = Pins.Read(); // every 10s is plenty
+        if (++_ticks % 40 == 0) _pins = Pins.Read(); // every 10s is plenty
 
         var apps = BuildApps();
 
         // only rebuild the buttons when something visible changed, or hovering would flicker
         string signature = string.Join("|", apps.Select(a => $"{a.Key}:{a.Windows.Count}"));
-        if (signature == _shown) return;
-        _shown = signature;
+        if (signature != _shown)
+        {
+            _shown = signature;
+            Items.Children.Clear();
+            foreach (var app in apps) Items.Children.Add(MakeButton(app));
+        }
 
-        Items.Children.Clear();
-        foreach (var app in apps) Items.Children.Add(MakeButton(app));
+        // focus changes don't rebuild anything, they only restyle the indicator.
+        // only the dock on the focused window's display gets the pill, so there's just one.
+        bool here = Win32.MonitorFromWindow(_lastForeground, 2) == Win32.MonitorFromWindow(_hwnd, 2);
+        for (int i = 0; i < apps.Count; i++)
+        {
+            var panel = (StackPanel)Items.Children[i];
+            bool focused = here && apps[i].Windows.Any(w => w.Handle == _lastForeground);
+            var indicator = (Border)panel.Children[1];
+            indicator.Width = focused ? (double)FindResource("PillWidth") : DotWidth;
+            indicator.SetResourceReference(Border.BackgroundProperty, focused ? "Pill" : "Dot");
+            var tile = (Border)panel.Children[0];
+            if (focused) tile.SetResourceReference(Border.BackgroundProperty, "FocusTile");
+            else tile.Background = Brushes.Transparent;
+        }
     }
 
     private List<DockApp> BuildApps()
@@ -109,20 +165,19 @@ public partial class DockWindow : Window
         FrameworkElement icon = source is null
             ? new TextBlock { Text = app.Name[..1], FontSize = 28, Foreground = Brushes.White, TextAlignment = TextAlignment.Center }
             : new Image { Source = source };
-        icon.Width = icon.Height = IconSize;
+        icon.Width = icon.Height = (double)FindResource("IconSize");
         icon.RenderTransformOrigin = new Point(0.5, 1); // grow upwards, like the mac
         icon.RenderTransform = new ScaleTransform(1, 1);
 
-        var dot = new Ellipse
+        var indicator = new Border
         {
-            Width = 4, Height = 4, Margin = new Thickness(0, 4, 0, 2),
-            Fill = (Brush)FindResource("Accent"),
+            Style = (Style)FindResource("DockIndicator"),
             Visibility = app.Windows.Count > 0 ? Visibility.Visible : Visibility.Hidden,
         };
 
         var panel = new StackPanel { Background = Brushes.Transparent, ToolTip = app.Name, Tag = key };
-        panel.Children.Add(new Border { Child = icon, Padding = new Thickness(4, 0, 4, 0) });
-        panel.Children.Add(dot);
+        panel.Children.Add(new Border { Child = icon, Padding = new Thickness(4, 0, 4, 0), CornerRadius = new CornerRadius(10) });
+        panel.Children.Add(indicator);
         panel.MouseLeftButtonUp += (_, _) => OnClick(key);
         panel.MouseRightButtonUp += (_, _) => OnRightClick(key);
         return panel;
@@ -154,7 +209,9 @@ public partial class DockWindow : Window
             menu.Add(app.Windows.Count > 1 ? "Close all windows" : "Close window", () => app.Windows.ForEach(w => w.Close()));
 
         Win32.GetCursorPos(out var cursor);
+        _menuOpen = true; // keep the dock up while its menu is
         menu.Show(this, cursor.X, cursor.Y, opensUpwards: true);
+        _menuOpen = false;
     }
 
     private static void Launch(string path)

@@ -4,11 +4,16 @@
         Title="KiwiBar dock" SizeToContent="WidthAndHeight"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False"
         Topmost="True" AllowsTransparency="True" Background="Transparent">
-    <!-- the window is taller than the plate so magnified icons have room to grow.
+    <!-- the window is taller than the plate so magnified icons have room to grow, and wider for the shadow.
          fully transparent pixels are click-through, so that extra room is harmless. -->
-    <Grid Height="112">
-        <Border VerticalAlignment="Bottom" Height="66" Margin="0,0,0,6" CornerRadius="18"
-                Background="{StaticResource DockBackground}" BorderBrush="{StaticResource BarHover}" BorderThickness="1" />
-        <StackPanel x:Name="Items" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="10,0,10,8" />
+    <Grid Height="120">
+        <!-- this inner grid is what slides off the bottom when the dock hides -->
+        <Grid Margin="20,0">
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="Slide" Y="120" />
+            </Grid.RenderTransform>
+            <Border Style="{StaticResource DockPlate}" />
+            <StackPanel x:Name="Items" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="{DynamicResource DockItemsMargin}" />
+        </Grid>
     </Grid>
 </Window>

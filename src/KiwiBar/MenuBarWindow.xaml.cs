@@ -23,6 +23,7 @@ public partial class MenuBarWindow : Window
         _ = new AppBar(this, display, Edge.Top, Height, (hwnd, strip, _) =>
             Win32.MoveWindow(hwnd, strip.Left, strip.Top, strip.Right - strip.Left, strip.Bottom - strip.Top, true));
 
+        HotCorners.Watch(this, display);
         _timer.Tick += (_, _) => Refresh();
         _timer.Start();
         Closed += (_, _) => _timer.Stop();
@@ -47,7 +48,8 @@ public partial class MenuBarWindow : Window
     }
 
     private void OnKiwiClick(object sender, MouseButtonEventArgs e) => ShowUnder(KiwiItem, new NativeMenu()
-        .Add("Settings", () => Open("ms-settings:"))
+        .Add("KiwiBar settings…", SettingsWindow.Open)
+        .Add("Windows settings", () => Open("ms-settings:"))
         .Add("Task Manager", () => Open("taskmgr.exe"))
         .Separator()
         .Add("Lock", () => Win32.LockWorkStation())

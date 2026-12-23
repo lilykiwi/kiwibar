@@ -1,0 +1,29 @@
+<!-- A: dark see-through plate with a light top edge -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <SolidColorBrush x:Key="BarBackground" Color="#B81E1C28" />
+    <SolidColorBrush x:Key="BarForeground" Color="#F5F4F8" />
+    <SolidColorBrush x:Key="BarHover" Color="#33FFFFFF" />
+    <SolidColorBrush x:Key="DockBackground" Color="#BD262430" />
+    <SolidColorBrush x:Key="Pill" Color="#F5A9C8" />
+    <SolidColorBrush x:Key="Dot" Color="#A6FFFFFF" />
+    <SolidColorBrush x:Key="FocusTile" Color="#00FFFFFF" />
+    <SolidColorBrush x:Key="DockHighlight" Color="#29FFFFFF" />
+    <sys:Double x:Key="PillWidth">22</sys:Double>
+    <sys:Double x:Key="IconSize">46</sys:Double>
+    <sys:Double x:Key="PlateHeight">68</sys:Double>
+    <Thickness x:Key="PlateMargin">0,0,0,10</Thickness>
+    <CornerRadius x:Key="PlateRadius">22</CornerRadius>
+    <Thickness x:Key="DockItemsMargin">8,0,8,17</Thickness>
+    <!-- settings window -->
+    <SolidColorBrush x:Key="Win" Color="#2A2836" />
+    <SolidColorBrush x:Key="Side" Color="#232130" />
+    <SolidColorBrush x:Key="Card" Color="#343244" />
+    <SolidColorBrush x:Key="Text" Color="#F5F4F8" />
+    <SolidColorBrush x:Key="Muted" Color="#B4B0C2" />
+    <SolidColorBrush x:Key="Line" Color="#44415A" />
+    <SolidColorBrush x:Key="AccentFill" Color="#F5A9C8" />
+    <SolidColorBrush x:Key="OnAccent" Color="#1D1B22" />
+    <SolidColorBrush x:Key="Off" Color="#5A5770" />
+</ResourceDictionary>

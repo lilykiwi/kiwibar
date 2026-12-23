@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="KiwiBar menu bar" Height="28" Width="800"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False"
-        Topmost="True" Background="{StaticResource BarBackground}">
+        Topmost="True" AllowsTransparency="True" Background="{DynamicResource BarBackground}">
     <DockPanel Margin="6,0">
         <Border x:Name="KiwiItem" Style="{StaticResource BarItem}" MouseLeftButtonUp="OnKiwiClick">
             <!-- a tiny kiwi slice -->
