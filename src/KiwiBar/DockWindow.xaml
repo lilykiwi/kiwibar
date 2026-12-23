@@ -1,0 +1,19 @@
+<Window x:Class="KiwiBar.DockWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="KiwiBar dock" SizeToContent="WidthAndHeight"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False"
+        Topmost="True" AllowsTransparency="True" Background="Transparent">
+    <!-- the window is taller than the plate so magnified icons have room to grow, and wider for the shadow.
+         fully transparent pixels are click-through, so that extra room is harmless. -->
+    <Grid Height="120">
+        <!-- this inner grid is what slides off the bottom when the dock hides -->
+        <Grid Margin="20,0">
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="Slide" Y="120" />
+            </Grid.RenderTransform>
+            <Border Style="{StaticResource DockPlate}" />
+            <StackPanel x:Name="Items" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="{DynamicResource DockItemsMargin}" />
+        </Grid>
+    </Grid>
+</Window>

@@ -2,7 +2,11 @@
 
 A tiny native Windows taskbar replacement, built with C# and WPF.
 
-> Early days: right now it only opens a placeholder window. It doesn't touch your taskbar yet.
+> Early days: it adds a macOS-style menu bar at the top and a dock at the bottom. While it runs it hides your normal taskbar, and puts it back when it quits.
+>
+> Press **Ctrl+Alt+Shift+K** to quit.
+>
+> Taskbar still missing? Run kiwibar once more and quit it: it restores from its saved state on start.
 
 ## goals
 - no webviews, real Windows right-click menus
