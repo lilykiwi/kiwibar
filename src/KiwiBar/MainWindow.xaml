@@ -1,0 +1,12 @@
+<!-- placeholder: a normal window that previews the theme. no taskbar code yet -->
+<Window x:Class="KiwiBar.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="KiwiBar" Width="640" Height="90"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BarBackground}">
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Height="3" Background="{StaticResource Accent}" />
+        <TextBlock Style="{StaticResource BarText}" Text="kiwibar placeholder ^•ﻌ•^" />
+    </DockPanel>
+</Window>
