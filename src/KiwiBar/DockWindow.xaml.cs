@@ -33,6 +33,7 @@ public partial class DockWindow : Window
     private string _shown = "";
     private Win32.RECT _strip;
     private IntPtr _hwnd;
+    private readonly AppBar _appBar;
     private IntPtr _lastForeground;
     private int _ticks;
 
@@ -43,7 +44,7 @@ public partial class DockWindow : Window
         // a hiding dock reserves nothing. a visible one reserves the plate and the gap under it.
         bool hides = Settings.Current.HideDock;
         double reserve = hides ? 0 : (double)FindResource("PlateHeight") + ((Thickness)FindResource("PlateMargin")).Bottom;
-        _ = new AppBar(this, display, Edge.Bottom, reserve, (hwnd, strip, _) =>
+        _appBar = new AppBar(this, display, Edge.Bottom, reserve, (hwnd, strip, _) =>
         {
             (_hwnd, _strip) = (hwnd, strip);
             Centre();
@@ -73,7 +74,7 @@ public partial class DockWindow : Window
             Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE | 0x4 /* keep z-order */);
     }
 
-    /// <summary>Show on touching the edge, hide a moment after leaving.</summary>
+    /// <summary>Show on touching the edge or opening the launcher, hide a moment after.</summary>
     private void WatchMouse()
     {
         if (_hwnd == IntPtr.Zero) return;
@@ -84,8 +85,9 @@ public partial class DockWindow : Window
         bool below = mouse.X >= _strip.Left && mouse.X < _strip.Right && above >= 0; // anywhere along the edge
         bool inside = below && above <= (_revealed ? KeepOpenHeight * scale : 2);
 
-        if (inside || _menuOpen) _lastInside = DateTime.UtcNow;
-        if (inside && !_revealed) SlideTo(true);
+        bool summoned = _appBar.Summoned;
+        if (inside || summoned || _menuOpen) _lastInside = DateTime.UtcNow;
+        if ((inside || summoned) && !_revealed) SlideTo(true);
         else if (_revealed && DateTime.UtcNow - _lastInside > TimeSpan.FromMilliseconds(400)) SlideTo(false);
     }
 
