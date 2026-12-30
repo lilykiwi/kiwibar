@@ -22,6 +22,10 @@ internal sealed class AppBar
     private IntPtr _hwnd;
     private uint _callbackMessage;
     private bool _registered;
+    private bool _fullscreen;
+
+    /// <summary>The launcher is open on our display, so show up even over a fullscreen app.</summary>
+    public bool Summoned => _hwnd != IntPtr.Zero && Launcher.Monitor == Win32.MonitorFromWindow(_hwnd, 2);
 
     /// <param name="reservedDips">height of the strip, in WPF units</param>
     /// <param name="place">moves the window: (handle, reserved strip in pixels, dpi scale)</param>
@@ -47,6 +51,8 @@ internal sealed class AppBar
         Win32.SetWindowLongPtr(_hwnd, Win32.GWL_EXSTYLE,
             (IntPtr)(style | Win32.WS_EX_TOOLWINDOW | Win32.WS_EX_NOACTIVATE));
         HwndSource.FromHwnd(_hwnd)!.AddHook(Hook);
+        Launcher.Watch();
+        Launcher.Changed += UpdateTopmost;
 
         _callbackMessage = Win32.RegisterWindowMessage("KiwiBar.AppBar");
         var data = NewData();
@@ -78,8 +84,20 @@ internal sealed class AppBar
         _place(_hwnd, data.rc, _display.Scale);
     }
 
+    // get out of the way of games and video, unless the launcher is asking for us
+    private void UpdateTopmost()
+    {
+        bool topmost = !_fullscreen || Summoned;
+        _window.Topmost = topmost;
+        // losing topmost still leaves us above ordinary windows, the fullscreen one included
+        if (!topmost)
+            Win32.SetWindowPos(_hwnd, 1 /* bottom */, 0, 0, 0, 0,
+                Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE);
+    }
+
     private void Remove()
     {
+        Launcher.Changed -= UpdateTopmost;
         if (!_registered) return;
         var data = NewData();
         Win32.SHAppBarMessage(Win32.ABM_REMOVE, ref data);
@@ -103,7 +121,10 @@ internal sealed class AppBar
         if (msg == _callbackMessage && wParam == Win32.ABN_POSCHANGED)
             _window.Dispatcher.BeginInvoke(Reposition);
         else if (msg == _callbackMessage && wParam == Win32.ABN_FULLSCREENAPP)
-            _window.Topmost = lParam == IntPtr.Zero; // get out of the way of games and video
+        {
+            _fullscreen = lParam != IntPtr.Zero;
+            UpdateTopmost();
+        }
 
         return IntPtr.Zero;
     }
