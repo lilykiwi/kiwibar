@@ -1,0 +1,37 @@
+name: release
+
+# push a tag like v0.1.0 to publish a release; run by hand to just get the files
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: ["src/**", "installer/**", ".github/workflows/release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build exe and installer
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "0.0.0" }
+          ./installer/build.ps1 -Version $version
+          if (-not (Test-Path "artifacts/kiwibar-$version-setup.exe")) { throw "no installer was built" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kiwibar
+          path: artifacts/*.exe
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME (Get-Item artifacts/*.exe) --verify-tag --generate-notes

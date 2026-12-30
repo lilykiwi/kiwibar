@@ -1,20 +1,25 @@
+; Built by installer/build.ps1, which passes /DAppVersion
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
+
 [Setup]
-; never change AppId, it's how an update finds the old install
+; AppId is how Windows knows an upgrade from a second install. Never change it.
 AppId={{9DDAB49D-9EA2-482C-8D68-CBA3A67E0BA1}
 AppName=Kiwibar
 AppVersion={#AppVersion}
 AppPublisher=lilykiwi
 AppPublisherURL=https://github.com/lilykiwi/kiwibar
-; no LicenseFile on purpose: mit doesn't need anyone to click agree
+; no LicenseFile on purpose: MIT doesn't need anyone to click agree
+; per user, so no admin prompt
 PrivilegesRequired=lowest
 DefaultDirName={autopf}\Kiwibar
 DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
+; The mutex the app holds while it runs. Force-killing it could take the watchdog with it,
+; and the watchdog is what gives the taskbar back, so ask the person to quit it.
 AppMutex=KiwiBar.SingleInstance
 CloseApplications=no
 UninstallDisplayIcon={app}\KiwiBar.exe
