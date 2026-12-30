@@ -10,6 +10,7 @@ AppName=Kiwibar
 AppVersion={#AppVersion}
 AppPublisher=lilykiwi
 AppPublisherURL=https://github.com/lilykiwi/kiwibar
+; no LicenseFile on purpose: MIT doesn't need anyone to click agree
 ; per user, so no admin prompt
 PrivilegesRequired=lowest
 DefaultDirName={autopf}\Kiwibar
